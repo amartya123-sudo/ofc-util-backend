@@ -6,6 +6,9 @@ from .views import (
     FirmDetailView,
     ItemListCreateView,
     GSTMonthlyReportView,
+    EditRequestListView,
+    ApproveEditRequestView,
+    RejectSaleEditRequestView,
 )
 
 urlpatterns = [
@@ -29,11 +32,24 @@ urlpatterns = [
         "items/",
         ItemListCreateView.as_view()
     ),
-    # admin_panel/urls.py
 
     path(
         "firms/<int:id>/gst-report/",
         GSTMonthlyReportView.as_view(),
-    )
+    ),
+
+    path(
+        "edit-requests/",
+        EditRequestListView.as_view()
+    ),
+
+    path(
+        "edit-requests/<int:id>/approve/",
+        ApproveEditRequestView.as_view()
+    ),
+    path(
+        "edit-requests/<int:id>/reject/",
+        RejectSaleEditRequestView.as_view(),
+    ),
     
 ]

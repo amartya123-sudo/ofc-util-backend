@@ -1,6 +1,7 @@
 from rest_framework import serializers
 from .models import Sale, SaleItem, Item
-
+from django.utils import timezone
+from datetime import time
 
 class SaleItemSerializer(serializers.ModelSerializer):
 
@@ -39,6 +40,7 @@ class SaleItemSerializer(serializers.ModelSerializer):
 
 
 class SaleSerializer(serializers.ModelSerializer):
+    can_edit = serializers.SerializerMethodField()
 
     items = SaleItemSerializer(
         many=True,
@@ -50,5 +52,14 @@ class SaleSerializer(serializers.ModelSerializer):
         fields = [
             "id",
             "sale_date",
+            "can_edit",
+            "edit_request_pending",
             "items"
         ]
+    def get_can_edit(self, obj):
+        now = timezone.localtime()
+
+        if obj.can_edit:
+            return True
+
+        return timezone.localtime(obj.created_at).date() == now.date()

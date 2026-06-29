@@ -6,6 +6,8 @@ from rest_framework import status
 from .models import Sale, SaleItem
 from .serializers import SaleSerializer
 from firm.models import Firm
+from datetime import time
+from django.utils import timezone
 from authentication.middleware import JWTAuthentication
 
 class SaleListCreateView(APIView):
@@ -116,3 +118,103 @@ class SaleListCreateView(APIView):
                 status=status.HTTP_400_BAD_REQUEST
 
             )
+
+class SaleEditRequestView(APIView):
+
+    def post(self, request, id):
+
+        firm = JWTAuthentication.authenticate(request)
+
+        sale = Sale.objects.get(
+            id=id,
+            firm=firm
+        )
+
+        if sale.edit_request_pending:
+
+            return Response(
+                {
+                    "success": False,
+                    "message": "Request already pending."
+                },
+                status=400
+            )
+
+        sale.edit_request_pending = True
+        sale.save()
+
+        return Response(
+            {
+                "success": True,
+                "message": "Edit request submitted."
+            }
+        )
+    
+class SaleUpdateView(APIView):
+
+    def put(self, request, id):
+
+        firm = JWTAuthentication.authenticate(request)
+
+        sale = Sale.objects.get(
+            id=id,
+            firm=firm
+        )
+
+        allowed = (
+            timezone.localtime(sale.created_at).date() == timezone.localtime().date()
+            or sale.can_edit
+        )
+
+        if not allowed:
+
+            return Response(
+                {
+                    "success": False,
+                    "message": "Editing not allowed."
+                },
+                status=403
+            )
+
+        sale.items.all().delete()
+
+        for row in request.data["items"]:
+
+            SaleItem.objects.create(
+                sale=sale,
+                item_id=row["item"],
+                qty=row["qty"],
+                rate=row["rate"],
+                amount=row["amount"]
+            )
+
+        if sale.can_edit:
+
+            sale.can_edit = False
+            sale.edit_request_pending = False
+            sale.save()
+
+        return Response(
+            {
+                "success": True,
+                "message": "Sale updated successfully."
+            }
+        )
+class RequestSaleEditView(APIView):
+
+    def post(self, request, id):
+        sale = Sale.objects.get(id=id)
+
+        if sale.edit_request_pending:
+            return Response(
+                {"message": "Request already pending"},
+                status=400
+            )
+
+        sale.edit_request_pending = True
+        sale.save()
+
+        return Response({
+            "success": True,
+            "message": "Edit request sent"
+        })

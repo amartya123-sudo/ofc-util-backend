@@ -37,6 +37,10 @@ class Sale(models.Model):
 
     sale_date = models.DateField()
 
+    can_edit = models.BooleanField(default=False)
+
+    edit_request_pending = models.BooleanField(default=False)
+
     created_at = models.DateTimeField(
         auto_now_add=True
     )
